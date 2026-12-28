@@ -113,17 +113,18 @@ class AudioCensor:
         output_format = Path(output_path).suffix.lstrip(".").lower() or "wav"
         audio.export(output_path, format=output_format).close()
 
-ac = AudioCensor()
-raw_words = ac.transcribe_audio("app/resources/sample.wav")
-words = ac.detect_profanity(raw_words)
+### TESTING ###
+# ac = AudioCensor()
+# raw_words = ac.transcribe_audio("app/resources/sample.wav")
+# words = ac.detect_profanity(raw_words)
 
-ac.censor_audio(
-    audio_file_path="app/resources/sample.wav",
-    output_path="app/resources/sample-censored.wav",
-    word_segments=words,
-)
+# ac.censor_audio(
+#     audio_file_path="app/resources/sample.wav",
+#     output_path="app/resources/sample-censored.wav",
+#     word_segments=words,
+# )
 
-print_json(data=words)
+# print_json(data=words)
 
 '''
 def mute_audio(

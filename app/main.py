@@ -1,3 +1,56 @@
+from fastapi import FastAPI, UploadFile
+from fastapi.staticfiles import StaticFiles
+from scalar_fastapi import get_scalar_api_reference
+
+from app.audio_censor import AudioCensor
+
+UPLOAD_DIR = "./uploads"
+app = FastAPI(docs_url=None)
+
+# Mount the uploads directory to serve static files. 
+# This allows users to access uploaded files via the /uploads endpoint.
+app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
+
+# ac is an instance of the AudioCensor class, which is responsible for 
+# handling audio processing tasks such as transcribing audio, 
+# detecting profanity, and censoring audio files.
+ac = AudioCensor()
+
+# save_uploaded_file method saves the uploaded audio file to the specified destination path.
+#  It opens the destination file in binary write mode and writes the content of the uploaded file to it.
+def save_uploaded_file(upload_file: UploadFile, destination_path: str) -> None:
+    with open(destination_path, "wb") as buffer:
+        buffer.write(upload_file.file.read())
+
+
+@app.post("/censor")
+def censor_audio(audio_file: UploadFile): # UploadFile is a class provided by FastAPI to handle file uploads. It represents an uploaded file and provides methods to read its content.
+    # Save the uploaded audio file to the UPLOAD_DIR
+    destination_path = f"{UPLOAD_DIR}/{audio_file.filename}"
+    output_path = f"{UPLOAD_DIR}/censored_{audio_file.filename}"
+
+     # output path for the censored audio file
+    save_uploaded_file(audio_file, destination_path)
+
+    words = ac.transcribe_audio(destination_path)
+    ac.censor_audio(
+        audio_file_path=destination_path,
+        output_path=output_path,
+        word_segments=ac.detect_profanity(words),
+    )
+
+    return {
+        "message": "Audio censored successfully.",
+        "censored_audio_url": f"/uploads/censored_{audio_file.filename}",
+    }
+
+@app.get("/docs")
+def scalar_docs():
+    return get_scalar_api_reference(
+        openapi_url=app.openapi_url,
+        title="Audio Censor API",
+    )
+
 def main():
     print("Hello from censor!")
 
