@@ -1,6 +1,16 @@
+from typing import NotRequired, TypedDict
+
 import whisperx
+from better_profanity import profanity
 from rich import print_json
 
+
+class Word(TypedDict):
+    word: str
+    start: float
+    end: float
+    score: float
+    flagged: NotRequired[bool] # Note: This field is optional and may not be present in all instances of Word.
 
 class AudioCensor:
     def __init__(self) -> None:
@@ -22,7 +32,8 @@ class AudioCensor:
             language_code=self.language, device=self.device
         )
 
-    def transcribe_audio(self, audio_file_path: str) -> list[dict]:
+    # Transcribe the audio file and return segments with aligned words
+    def transcribe_audio(self, audio_file_path: str) -> list[Word]:
         """Transcribe English audio and return segments with aligned words."""
         audio = whisperx.load_audio(audio_file_path)
         transcript = self.transcription_model.transcribe(audio, language=self.language)
@@ -43,7 +54,14 @@ class AudioCensor:
         # print_json(data=aligned)
         return aligned["word_segments"]
 
+    # Detect profanity in the transcribed words
+    def detect_profanity(self, word_segments: list[Word]) -> list[Word]:
+        for word_segment in word_segments:
+            word_segment["flagged"] = profanity.contains_profanity(word_segment["word"])
+        return word_segments
 
 ac = AudioCensor()
-print_json(data = ac.transcribe_audio("app/resources/sample.wav"))
+words = ac.transcribe_audio("app/resources/sample.wav")
+
+print_json(data = ac.detect_profanity(words))
 
