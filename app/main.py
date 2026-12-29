@@ -1,11 +1,24 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, UploadFile
 from fastapi.staticfiles import StaticFiles
 from scalar_fastapi import get_scalar_api_reference
 
 from app.audio_censor import AudioCensor
+from app.database.session import init_db
 
 UPLOAD_DIR = "./uploads"
-app = FastAPI(docs_url=None)
+
+
+# FastAPI now calls init_db() once per server startup through its lifespan hook, before serving requests. In this case, it initializes the database before the application starts running.
+@asynccontextmanager
+async def lifespan(app: FastAPI): # lifespan is a context manager that manages the lifespan of the FastAPI application. It is used to perform setup and teardown operations when the application starts and stops. 
+    init_db()
+    print(" Starting up ...")
+    yield # yield is used to pause the execution of the lifespan context manager, allowing the FastAPI application to run. After the application is done running, the code after yield will execute, allowing for cleanup or teardown operations if needed.
+    print(" Shutting down ...")
+
+app = FastAPI(docs_url=None, lifespan=lifespan)
 
 # Mount the uploads directory to serve static files. 
 # This allows users to access uploaded files via the /uploads endpoint.
