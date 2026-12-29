@@ -1,5 +1,5 @@
 from sqlalchemy import URL, create_engine
-from sqlmodel import SQLModel
+from sqlmodel import Session, SQLModel
 
 from app.config import settings
 
@@ -29,6 +29,15 @@ engine = create_engine(
     settings.DATABASE_URL,
     echo=True  # Enable logging of SQL statements for debugging purposes}
 )
+
+# Create a new SQLAlchemy session to interact with the database.
+# expire_on_commit=False prevents the session from expiring objects after a commit, allowing them to be accessed after the transaction is committed.
+# withContextManager is used to handle the session's lifecycle, ensuring opening and closing the session properly, even if an error occurs during the database operations.
+def get_session():
+    """Create a new SQLAlchemy session for interacting with the database."""
+    with Session(bind=engine, expire_on_commit=False) as session:
+        yield session
+        session.close()  # Ensure the session is closed after use to free up resources.
 
 def init_db():
      #importing models here to avoid circular import issues and to ensure that the models are registered with SQLAlchemy before creating the tables.

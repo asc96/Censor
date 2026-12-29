@@ -1,11 +1,13 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, UploadFile
+from fastapi import Depends, FastAPI, UploadFile
 from fastapi.staticfiles import StaticFiles
 from scalar_fastapi import get_scalar_api_reference
+from sqlmodel import Session
 
 from app.audio_censor import AudioCensor
-from app.database.session import init_db
+from app.database.models import Audio
+from app.database.session import engine, get_session, init_db
 
 UPLOAD_DIR = "./uploads"
 
@@ -37,10 +39,18 @@ def save_uploaded_file(upload_file: UploadFile, destination_path: str) -> None:
 
 
 @app.post("/censor")
-def censor_audio(audio_file: UploadFile): # UploadFile is a class provided by FastAPI to handle file uploads. It represents an uploaded file and provides methods to read its content.
+def censor_audio(audio_file: UploadFile, session: Session = Depends(get_session)): # UploadFile is a class provided by FastAPI to handle file uploads. It represents an uploaded file and provides methods to read its content. # Session Dependency: Session = Depends() # noqa: B008
     # Save the uploaded audio file to the UPLOAD_DIR
     destination_path = f"{UPLOAD_DIR}/{audio_file.filename}"
     output_path = f"{UPLOAD_DIR}/censored_{audio_file.filename}"
+
+    audio = Audio(
+        filepath=destination_path,
+        censored_filepath=output_path,
+    )
+    session.add(audio)
+    session.commit() 
+    session.refresh(audio)  # Refresh the audio object to get the updated state from the database, including any auto-generated fields like the primary key.    
 
      # output path for the censored audio file
     save_uploaded_file(audio_file, destination_path)
@@ -54,6 +64,7 @@ def censor_audio(audio_file: UploadFile): # UploadFile is a class provided by Fa
 
     return {
         "message": "Audio censored successfully.",
+        "id": audio.id,
         "censored_audio_url": f"/uploads/censored_{audio_file.filename}",
     }
 
