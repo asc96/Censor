@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     @property
     def DATABASE_URL(self) -> URL:
         return URL.create(
-            "postgresql+psycopg",
+            "postgresql+psycopg", # psycopg(Psycopg 3) supports both sync and async connections. postgresql+asyncpg selects a different driver and requires installing asyncpg. It’s optional for this app.
             username=self.DATABASE_USER,
             password=self.DATABASE_PASSWORD.get_secret_value(),
             host=self.DATABASE_HOST,
